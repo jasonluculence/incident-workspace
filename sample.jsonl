@@ -1,0 +1,5 @@
+{"id":"E0","ts":"2026-06-01T12:00:00Z","actor":"ari","asset":"db-01","kind":"Access denied","level":"medium"}
+{"id":"E1","ts":"2026-06-01T12:01:00Z","actor":"ari","asset":"db-01","kind":"Role changed","level":"high"}
+{"id":"E2","ts":"2026-06-01T12:02:00Z","actor":"lee","asset":"web-01","kind":"Session opened","level":"low"}
+{"id":"E3","ts":"2026-06-01T12:03:00Z","actor":"ari","asset":"db-01","kind":"Export started","level":"high"}
+{"id":"E4","ts":"2026-06-01T12:04:00Z","actor":"sam","asset":"web-02","kind":"Session expired","level":"low"}

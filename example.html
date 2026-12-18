@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Incident timeline</title>
+<style>
+body{background:#f5f6f9;color:#19283e;margin:5vw auto;width:90%;font:16px system-ui}
+h1{font-size:clamp(28px,4vw,54px);letter-spacing:-.05em;margin:.24em 0 .5em}
+header{color:#17645c;font:700 12px monospace;letter-spacing:.13em}
+section{overflow:auto;border:1px solid #dce2e8;border-radius:12px;margin:18px 0 38px;background:white}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left}
+th,td{padding:15px;border-bottom:1px solid #e8edf0;font-size:14px}
+th{background:#19283e;color:white}tr:hover{background:#eefaf7}
+input,select{padding:11px;border:1px solid #bcc9d7;border-radius:7px;font:inherit;margin:4px 6px 4px 0}
+td:first-child{font:13px monospace}output{font-weight:600}
+.high{color:#b42318;background:#fff1ef;font-weight:700}
+</style>
+<header>INVESTIGATIONS &nbsp; / &nbsp; OFFLINE SNAPSHOT</header>
+<h1>Event timeline</h1>
+<input type="search" aria-label="Filter events" placeholder="Filter by actor, host or ID" id="query">
+<select id="level" aria-label="Severity"><option value="">All severities</option><option>high</option><option>medium</option><option>low</option></select>
+<label><input type="checkbox" id="active">Hide closed</label> &nbsp; <output></output>
+<section><table><thead><tr><th>Time (UTC)<th>ID<th>Actor<th>Asset<th>Event<th>Severity<th>Status</thead>
+<tbody id="events"><tr><td>2026-06-01T12:04:00.000000+00:00</td><td>E4</td><td>sam</td><td>web-02</td><td>Session expired</td><td>low</td><td>open</td></tr><tr><td>2026-06-01T12:03:00.000000+00:00</td><td>E3</td><td>ari</td><td>db-01</td><td>Export started</td><td>high</td><td>open</td></tr><tr><td>2026-06-01T12:02:00.000000+00:00</td><td>E2</td><td>lee</td><td>web-01</td><td>Session opened</td><td>low</td><td>open</td></tr><tr><td>2026-06-01T12:01:00.000000+00:00</td><td>E1</td><td>ari</td><td>db-01</td><td>Role changed</td><td>high</td><td>reviewing</td></tr><tr><td>2026-06-01T12:00:00.000000+00:00</td><td>E0</td><td>ari</td><td>db-01</td><td>Access denied</td><td>medium</td><td>open</td></tr></tbody></table></section>
+<h2>Review history</h2><p>All notes, newest first. Event filters apply only to the timeline.</p>
+<section><table><thead><tr><th>Revision<th>Event<th>Analyst<th>State<th>Note</thead>
+<tbody><tr><td>1</td><td>E1</td><td>Alex</td><td>reviewing</td><td>Check role assignment</td></tr></tbody></table></section>
+<script>
+const get = id => document.getElementById(id);
+const rows = [...get('events').rows];
+function filter(){
+  let shown = 0;
+  for(const row of rows){
+    const cells = row.cells;
+    const severity = cells[5].textContent;
+    cells[5].classList.toggle('high',severity === 'high');
+    row.hidden = (get('active').checked && cells[6].textContent === 'closed') ||
+      (get('level').value !== '' && severity !== get('level').value) ||
+      !row.textContent.toLowerCase().includes(get('query').value.trim().toLowerCase());
+    if(!row.hidden) shown++;
+  }
+  document.querySelector('output').value = shown + ' of ' + rows.length + ' events';
+}
+document.addEventListener('input',filter);
+filter();
+</script></html>
