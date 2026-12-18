@@ -1,4 +1,5 @@
 """Build a portable, offline investigation snapshot from JSONL events."""
+
 import argparse
 import html
 import json
@@ -32,7 +33,9 @@ def ingest(db, rows):
             fields[1] = when.astimezone(timezone.utc).isoformat(timespec="microseconds")
             cur = db.execute("INSERT OR IGNORE INTO events VALUES(?,?,?,?,?,?)", fields)
             if not cur.rowcount:
-                old = db.execute("SELECT * FROM events WHERE id=?", (fields[0],)).fetchone()
+                old = db.execute(
+                    "SELECT * FROM events WHERE id=?", (fields[0],)
+                ).fetchone()
                 if tuple(old) != tuple(fields):
                     raise ValueError(f"Conflicting event {fields[0]}")
             count += cur.rowcount
@@ -40,13 +43,19 @@ def ingest(db, rows):
 
 
 def triage(db, event, analyst, state, note):
-    if state not in ("open", "reviewing", "closed") or not analyst.strip() or not note.strip():
+    if (
+        state not in ("open", "reviewing", "closed")
+        or not analyst.strip()
+        or not note.strip()
+    ):
         raise ValueError("Invalid triage")
     with db:
         if not db.execute("SELECT 1 FROM events WHERE id=?", (event,)).fetchone():
             raise ValueError("Unknown event")
-        db.execute("INSERT INTO history(event,analyst,state,note) VALUES (?,?,?,?)",
-                   (event, analyst, state, note))
+        db.execute(
+            "INSERT INTO history(event,analyst,state,note) VALUES (?,?,?,?)",
+            (event, analyst, state, note),
+        )
 
 
 def snapshot(db, destination):
@@ -56,15 +65,22 @@ def snapshot(db, destination):
         SELECT max(seq) FROM history WHERE event=e.id)
       ORDER BY e.ts DESC,e.id DESC
     """)
+
     def rows(cursor):
-        return "".join("<tr>" + "".join(f"<td>{html.escape(str(x))}</td>" for x in row)
-                       + "</tr>" for row in cursor)
+        return "".join(
+            "<tr>" + "".join(f"<td>{html.escape(str(x))}</td>" for x in row) + "</tr>"
+            for row in cursor
+        )
 
     template = Path(__file__).with_name("view.html").read_text(encoding="utf8")
-    history = db.execute("SELECT seq,event,analyst,state,note FROM history ORDER BY seq DESC")
+    history = db.execute(
+        "SELECT seq,event,analyst,state,note FROM history ORDER BY seq DESC"
+    )
     first, rest = template.split("<!--events-->")
     middle, last = rest.split("<!--history-->")
-    destination.write_text(first + rows(events) + middle + rows(history) + last, encoding="utf8")
+    destination.write_text(
+        first + rows(events) + middle + rows(history) + last, encoding="utf8"
+    )
 
 
 if __name__ == "__main__":

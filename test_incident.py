@@ -20,11 +20,15 @@ class Timeline(unittest.TestCase):
     def test_rollback(self):
         with self.assertRaises(ValueError):
             ingest(self.db, self.data + [dict(self.data[0], actor="other")])
-        self.assertEqual(self.db.execute("SELECT count(*) FROM events").fetchone()[0], 0)
+        self.assertEqual(
+            self.db.execute("SELECT count(*) FROM events").fetchone()[0], 0
+        )
 
     def test_timezone(self):
         ingest(self.db, self.data)
-        self.assertEqual(ingest(self.db, [dict(self.data[0], ts="2026-06-01T07:00:00-05:00")]), 0)
+        self.assertEqual(
+            ingest(self.db, [dict(self.data[0], ts="2026-06-01T07:00:00-05:00")]), 0
+        )
         with self.assertRaises(ValueError):
             ingest(self.db, [dict(self.data[0], ts="2026-06-01T07:00:00")])
 

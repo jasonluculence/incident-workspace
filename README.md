@@ -1,4 +1,39 @@
-# Incident workspace | Replayable event timelines
+# Relay
+
+Reconstruct an incident and hand it to the next reviewer without losing the evidence. A React timeline and FastAPI service keep identifiers, UTC timestamps and the latest decision together. The handoff is assembled deterministically from the database. No language model processes the case.
+
+**Try it.** Load the sample in a fresh workspace. Filter for ari, choose **Role changed**, then check the box beside that event. Record a decision and note. Hide closed events and open **Handoff**. The selection survives filtering. Verify the reference and download a plain-text snapshot.
+
+The API rejects duplicate or unknown handoff IDs and stale decisions with conflicting revisions. Reload to see another tab's edits before retrying. Selection order determines export order. Text in the export is untrusted source material. The UI fetches all summaries once and renders them in pages of 50. It fetches history only for the selected event.
+
+Use one SQLite file per case. Default storage is `local/relay.db`. Set `APP_DB` to change it. The independent CLI defaults to `events.db`. Loading sample data inserts five synthetic events into the current case, so start with an empty file. JSONL uploads are limited to 1.8 MB in the client.
+
+![Desktop view using example data](preview.png)
+
+## Run locally
+
+Use Python 3.14 and Node 24. Run these commands from the repository root in an activated virtual environment.
+
+~~~sh
+python -m pip install -r requirements.txt
+npm ci
+npm run build
+python -m uvicorn server:app --host 127.0.0.1 --port 8000
+~~~
+
+Open [the workspace](http://127.0.0.1:8000). The web UI is for one trusted local operator. Keep it bound to loopback. There is no login or tenant isolation. Use synthetic or redacted inputs. Exports may contain everything you imported.
+
+## Verify
+
+~~~sh
+python -m unittest discover -v
+npx playwright install chromium
+npm test
+~~~
+
+CI builds the TypeScript client, runs API and domain tests and exercises the browser flow against a separate local server. The CLI below can also run with the Python standard library alone.
+
+## Under the hood
 
 Reconcile repeated event exports, record triage decisions and produce an offline timeline. Open [example.html](example.html) locally for a five-event synthetic case.
 
@@ -32,7 +67,3 @@ Each row follows [sample.jsonl](sample.jsonl). Use nonempty strings, an ISO time
 Run `python load_test.py` to repeat [these trials](example.json). Two local 10,000-row imports took 79–86 ms each. HTML export took 51–55 ms each. The repeated synthetic rows have identical timestamps. Measurement excludes JSON parsing, browser layout and interactive filtering. For larger cases, paginate by timestamp and ID before rendering.
 
 This is a single-user local tool. Analyst names are self-reported. Anyone holding the database can edit it. Every snapshot contains the full history even when rows are hidden. Use synthetic data for demos. No cloud deployment, shared access control or tamper-proof audit trail.
-
-## Verification
-
-Use Python 3.12–3.14 and the standard library. From the repository root run `python -m unittest discover -v`. The GitHub Actions workflow targets Python 3.12 and 3.14 on Ubuntu.

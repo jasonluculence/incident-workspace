@@ -1,0 +1,42 @@
+body {
+  --accent: #006d67;
+  --bg: #f3f7f6;
+  --soft: #ebf3f2;
+}
+header {
+  background: #102d30;
+  color: white;
+}
+header nav b svg,
+header nav span {
+  color: #a1e4ce;
+}
+header button {
+  color: #103632;
+}
+button.event {
+  border: 0;
+  text-align: left;
+  flex: 1;
+  padding: 3px;
+  background: transparent;
+  justify-content: flex-start;
+  column-gap: 22px;
+}
+.event .mono {
+  color: var(--muted);
+  font-size: 12px;
+}
+.event .end {
+  font-size: 12px;
+}
+.highlight {
+  box-shadow: inset 3px 0 var(--accent);
+  background: var(--soft);
+}
+.event:hover {
+  text-decoration: underline;
+}
+.event b {
+  font-size: 15px;
+}
