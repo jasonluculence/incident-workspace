@@ -23,8 +23,13 @@ test("filter, review, select evidence and export", async ({ page }) => {
     .fill("Verified against the change request.");
   await page.getByText("Save decision").click();
   await expect(page.getByText("Review saved")).toBeVisible();
-  if (process.env.CAPTURE)
-    await page.screenshot({ path: "preview.png", fullPage: true });
+  if (process.env.CAPTURE) {
+    await page.screenshot({path:"preview.png", fullPage:true});
+  }
+  await page.setViewportSize({width:390,height:844});
+  await expect(page.locator("h1")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.setViewportSize({width:1280,height:720});
   await page.getByLabel("Hide closed").check();
   await expect(page.getByText("Role changed")).toHaveCount(0);
   await page.getByText("Handoff (1)").click();
