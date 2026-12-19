@@ -2,13 +2,15 @@
 
 Reconstruct an incident and hand it to the next reviewer without losing the evidence. A React timeline and FastAPI service keep identifiers, UTC timestamps and the latest decision together. The handoff is assembled deterministically from the database. No language model processes the case.
 
-**Try it.** Load the sample in a fresh workspace. Filter for ari, choose **Role changed**, then check the box beside that event. Record a decision and note. Hide closed events and open **Handoff**. The selection survives filtering. Verify the reference and download a plain-text snapshot.
+Choose **Record event** to enter an observation in your local time. Relay stores UTC and generates an ID if the source has none. Use **Import JSONL** for a batch, or POST a JSON array to `/api/import` from a local collector with Content-Type application/json. Replaying an identical event is safe. A conflicting ID rejects the entire batch.
 
-The API rejects duplicate or unknown handoff IDs and stale decisions with conflicting revisions. Reload to see another tab's edits before retrying. Selection order determines export order. Text in the export is untrusted source material. The UI fetches all summaries once and renders them in pages of 50. It fetches history only for the selected event.
+Select an event, record a decision and check the box to include it in a handoff. Selections survive filtering. Review the text before sharing.
 
-Use one SQLite file per case. Default storage is `local/relay.db`. Set `APP_DB` to change it. The independent CLI defaults to `events.db`. Loading sample data inserts five synthetic events into the current case, so start with an empty file. JSONL uploads are limited to 1.8 MB in the client.
+The API rejects duplicate or unknown handoff IDs and stale decisions with conflicting revisions. Reload to see another tab's edits before retrying. Selection order determines export order. Text in the export is untrusted source material. The visible tab polls summaries every four seconds, pauses replacement while a review is being edited, and renders them in pages of 50. It fetches history only for the selected event.
 
-![Desktop view using example data](preview.png)
+Use one SQLite file per case. Default storage is `local/relay.db`. Set `APP_DB` to change it. The independent CLI defaults to `events.db`. JSONL uploads are limited to 1.8 MB in the client.
+
+A new case starts empty. Existing databases keep their events. Test data is only used when explicitly imported. The latest successful Actions run includes a browser screenshot from an isolated test case.
 
 ## Run locally
 

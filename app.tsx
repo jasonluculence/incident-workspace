@@ -27,9 +27,26 @@ function App() {
     [limit, more] = useState(50);
   const input = useRef<HTMLInputElement>(null),
     modal = useRef<HTMLDialogElement>(null);
-  async function refresh() {
+  const entry = useRef<HTMLDialogElement>(null);
+  const [entryError, entryFail] = useState("");
+  const [pending, saving] = useState(false);
+  const [online, connected] = useState<boolean | null>(null);
+  const [waiting, mark] = useState(false);
+  const dirty = useRef(false);
+  const generation = useRef(0);
+
+  async function refresh(background = false) {
+    const seq = ++generation.current;
     const data = await api<Event[]>("events");
+    if (seq !== generation.current) return;
+    connected(true);
+    if (background && dirty.current) {
+      mark(true);
+      return;
+    }
+    mark(false);
     set(data);
+    pick(old => old || data[0]?.id || "");
   }
   async function action(fn: () => Promise<void>) {
     fail("");
@@ -41,22 +58,49 @@ function App() {
     }
   }
   useEffect(() => {
-    void action(refresh);
+    let stopped = false;
+    let timer: number;
+    async function poll() {
+      try {
+        if (!document.hidden) await refresh(true);
+      } catch {
+        connected(false);
+      }
+      if (!stopped) timer = window.setTimeout(poll, 4000);
+    }
+    void poll();
+    return () => { stopped = true; window.clearTimeout(timer); };
   }, []);
-  async function upload(file?: File) {
+
+  async function upload(file: File) {
     await action(async () => {
-      const res = await api<{ added: number }>(
-        file ? "import" : "demo",
-        file
-          ? (await read(file))
-              .trim()
-              .split(/\r?\n/)
-              .map((x) => JSON.parse(x))
-          : {},
-      );
+      const rows = (await read(file)).trim().split(/\r?\n/).map((x,i) => {
+        try { return JSON.parse(x); }
+        catch { throw Error("Invalid JSON on line " + (i + 1)); }
+      });
+      const res = await api<{added:number}>("import", rows);
       info(res.added + " new events");
-      await refresh();
+      await refresh(true);
     });
+  }
+
+  async function record(form: HTMLFormElement) {
+    saving(true);
+    entryFail("");
+    try {
+      const data = Object.fromEntries(new FormData(form));
+      const result = await api<{added:number}>("import", [{
+        ...data, id: String(data.id).trim() || crypto.randomUUID(),
+        ts: new Date(String(data.ts)).toISOString()
+      }]);
+      entry.current?.close();
+      form.reset();
+      info(result.added ? "Event recorded" : "Already recorded");
+      await refresh(true);
+    } catch (err) {
+      if (entry.current?.open) entryFail(String(err));
+      else fail(String(err));
+    } finally { saving(false); }
   }
   const visible = events.filter(
     (e) =>
@@ -68,6 +112,7 @@ function App() {
         .includes(q.toLowerCase()),
   );
   const current = visible.find((e) => e.id === id) ?? visible[0];
+  useEffect(() => { dirty.current = false; }, [current?.id, current?.version]);
   useEffect(() => {
     let live = true;
     history([]);
@@ -96,7 +141,13 @@ function App() {
       error={error}
       actions={
         <>
-          <button onClick={() => upload()}>Load sample</button>
+          <button className="primary" onClick={() => {
+            entryFail("");
+            const when = new Date();
+            const field = entry.current?.querySelector<HTMLInputElement>('input[name="ts"]');
+            if (field) field.value = new Date(when.getTime()-when.getTimezoneOffset()*60000).toISOString().slice(0,19);
+            entry.current?.showModal();
+          }}>Record event</button>
           <button onClick={() => input.current?.click()}>
             <Upload size={15} />
             Import JSONL
@@ -113,9 +164,24 @@ function App() {
         </>
       }
     >
+      <dialog ref={entry} onCancel={e => {if (pending) e.preventDefault()}}>
+        <form className="stack" onSubmit={e => { e.preventDefault(); void record(e.currentTarget) }}>
+          <h2>Record an event</h2>
+          <label>Event name<input name="kind" required maxLength={200}/></label>
+          <div className="pair">
+            <label>Actor<input name="actor" required maxLength={150}/></label>
+            <label>Asset<input name="asset" required maxLength={150}/></label>
+          </div>
+          <label>Observed at (local time)<input name="ts" type="datetime-local" step="1" required/></label>
+          <label>Priority<select name="level" defaultValue="medium"><option>low</option><option>medium</option><option>high</option></select></label>
+          <label>Source ID (optional)<input name="id" maxLength={100} placeholder="Auto-generated when blank"/></label>
+          {entryError && <p role="alert">{entryError}</p>}
+          <div className="row"><button type="button" disabled={pending} onClick={()=>entry.current?.close()}>Cancel</button><button className="primary" disabled={pending}>Save event</button></div>
+        </form>
+      </dialog>
       <div className="row">
         <div>
-          <small>Case workspace · UTC</small>
+          <small>Case workspace · UTC · {online===false?"Disconnected, retrying":waiting?"Refresh paused during review":online?"Live · 4 s":"Connecting"}</small>
           <h1>Event timeline</h1>
           <p>Review activity, collect evidence and prepare a handoff.</p>
         </div>
@@ -232,7 +298,7 @@ function App() {
             <p className="line">
               {events.length
                 ? "No matches. Try clearing the filters."
-                : "Load the sample or import a JSONL file to begin."}
+                : "Record an event or import a JSONL file to begin."}
             </p>
           )}
         </article>
@@ -245,7 +311,7 @@ function App() {
             <div className="box">
               {current.actor} → {current.asset} · {current.level} severity
             </div>
-            <form
+            <form onChange={() => {dirty.current=true}}
               onSubmit={(e) => {
                 e.preventDefault();
                 const values = Object.fromEntries(
@@ -257,6 +323,7 @@ function App() {
                     event: current.id,
                     version: current.version,
                   });
+                  dirty.current=false;
                   info("Review saved");
                   await refresh();
                 });
