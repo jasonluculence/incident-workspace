@@ -1,12 +1,12 @@
 """Per-case event review, optimistic concurrency and evidence-bound handoffs."""
 
 from contextlib import contextmanager
-import json, os, sqlite3
+import os, sqlite3
 from pathlib import Path
 from typing import Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
-from base import app, ROOT
+from base import app
 from incident import ingest, initialize, triage
 
 
@@ -62,13 +62,6 @@ def upload(rows: list[dict]):
             return {"added": ingest(db, rows)}
     except (KeyError, OverflowError) as e:
         raise ValueError("Missing or invalid field: " + str(e)) from e
-
-
-@app.post("/api/demo")
-def demo():
-    return upload(
-        list(map(json.loads, (ROOT / "sample.jsonl").read_text().splitlines()))
-    )
 
 
 @app.get("/api/events")

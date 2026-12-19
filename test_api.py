@@ -1,4 +1,5 @@
-import os, unittest
+import json, os, unittest
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from fastapi.testclient import TestClient
@@ -11,7 +12,10 @@ class Api(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.enterContext(patch.dict(os.environ, APP_DB=tmp.name + "/test.db"))
         self.client = TestClient(app)
-        self.client.post("/api/demo", json={})
+        self.assertEqual(self.client.get("/api/events").json(), [])
+        self.assertEqual(self.client.post("/api/demo", json={}).status_code, 404)
+        self.rows = list(map(json.loads, Path("sample.jsonl").read_text().splitlines()))
+        self.client.post("/api/import", json=self.rows)
 
     def test_stale(self):
         r = dict(event="E1", version=0, state="closed", analyst="A", note="Verified")
@@ -29,5 +33,5 @@ class Api(unittest.TestCase):
             )
 
     def test_idempotent(self):
-        self.assertEqual(self.client.post("/api/demo", json={}).json()["added"], 0)
+        self.assertEqual(self.client.post("/api/import", json=self.rows).json()["added"], 0)
         self.assertEqual(self.client.post("/api/import", json=[{}]).status_code, 400)
